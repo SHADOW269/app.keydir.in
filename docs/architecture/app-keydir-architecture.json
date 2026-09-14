@@ -1,0 +1,208 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "KeyDir (app.keydir.in) — Runtime Architecture",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/keydir-in/app.keydir.in",
+      "provider": "github",
+      "link_mode": "web",
+      "revision": "9f79c977eb036927a053a94419cedf2f73225813"
+    },
+    "viewBox": [1380, 520]
+  },
+  "components": [
+    {
+      "id": "buyer",
+      "type": "external",
+      "label": "Buyer Browser",
+      "sublabel": "Web client (RSC + React 19)",
+      "tag": "visitor / signed-in",
+      "pos": [60, 290],
+      "size": [160, 64],
+      "sources": [
+        { "path": "src/app/page.tsx", "line": 1, "label": "home (cached sections)" },
+        { "path": "src/app/[category]/page.tsx", "line": 1, "label": "catalog route" }
+      ]
+    },
+    {
+      "id": "edge",
+      "type": "cloud",
+      "label": "Vercel Edge Network",
+      "sublabel": "TLS · CDN · /_next/image",
+      "tag": "delivery",
+      "pos": [320, 290],
+      "size": [160, 64],
+      "sources": [
+        { "path": "src/proxy.ts", "line": 31, "label": "proxy matcher" },
+        { "path": "next.config.ts", "line": 91, "label": "security headers" }
+      ]
+    },
+    {
+      "id": "nextjs",
+      "type": "backend",
+      "label": "Next.js Server",
+      "sublabel": "Next 16 · RSC · server actions",
+      "tag": "App Router + API routes",
+      "pos": [600, 290],
+      "size": [200, 64],
+      "sources": [
+        { "path": "next.config.ts", "line": 57, "label": "cacheLife tiers" },
+        { "path": "src/app/api/[category]/route.ts", "line": 19, "label": "NDJSON stream" }
+      ]
+    },
+    {
+      "id": "db",
+      "type": "database",
+      "label": "PostgreSQL",
+      "sublabel": "Supabase-hosted",
+      "tag": "Prisma 7 ORM",
+      "pos": [920, 290],
+      "size": [160, 64],
+      "sources": [
+        { "path": "prisma/schema.prisma", "line": 106, "label": "Product model" },
+        { "path": "prisma/schema.prisma", "line": 320, "label": "PriceHistory model" }
+      ]
+    },
+    {
+      "id": "auth",
+      "type": "security",
+      "label": "Better Auth",
+      "sublabel": "in-process sessions",
+      "tag": "email+pw · Google · Discord",
+      "pos": [920, 140],
+      "size": [160, 64],
+      "sources": [
+        { "path": "src/lib/auth.ts", "line": 40, "label": "email + password" },
+        { "path": "src/lib/auth.ts", "line": 70, "label": "social providers" },
+        { "path": "src/lib/auth.ts", "line": 90, "label": "JWE session cookie" }
+      ]
+    },
+    {
+      "id": "oauth",
+      "type": "external",
+      "label": "Google · Discord",
+      "sublabel": "OAuth 2.0 IdP",
+      "tag": "external identity trust",
+      "pos": [1180, 40],
+      "size": [160, 64],
+      "sources": [
+        { "path": "src/lib/auth.ts", "line": 73, "label": "google provider" },
+        { "path": "src/lib/auth.ts", "line": 83, "label": "discord provider" }
+      ]
+    },
+    {
+      "id": "cloudinary",
+      "type": "cloud",
+      "label": "Cloudinary",
+      "sublabel": "images · audio",
+      "tag": "upload + CDN",
+      "pos": [320, 40],
+      "size": [160, 64],
+      "sources": [
+        { "path": "src/lib/cloudinary.ts", "line": 7, "label": "configured SDK" },
+        { "path": "src/lib/services/sound-test-service.ts", "line": 24, "label": "audio upload" }
+      ]
+    },
+    {
+      "id": "resend",
+      "type": "external",
+      "label": "Resend",
+      "sublabel": "transactional email",
+      "tag": "password reset",
+      "pos": [1180, 430],
+      "size": [150, 64],
+      "sources": [
+        { "path": "src/lib/email.ts", "line": 19, "label": "Resend client" }
+      ]
+    },
+    {
+      "id": "adminZone",
+      "type": "backend",
+      "label": "Admin Surface",
+      "sublabel": "banners · users · badges",
+      "tag": "proxy-guarded",
+      "pos": [60, 430],
+      "size": [160, 64],
+      "sources": [
+        { "path": "src/proxy.ts", "line": 8, "label": "/admin guard" }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Vercel — edge & serverless runtime",
+      "wraps": ["edge", "nextjs"]
+    },
+    {
+      "kind": "region",
+      "label": "Supabase — PostgreSQL host",
+      "wraps": ["db"]
+    },
+    {
+      "kind": "security-group",
+      "label": "Identity provider trust boundary",
+      "wraps": ["oauth"]
+    },
+    {
+      "kind": "security-group",
+      "label": "Proxy-guarded admin zone",
+      "wraps": ["adminZone"]
+    }
+  ],
+  "connections": [
+    { "id": "buyer-edge", "from": "buyer", "to": "edge", "label": "HTTPS / TLS", "variant": "emphasis" },
+    { "id": "edge-nextjs", "from": "edge", "to": "nextjs", "label": "SSR + NDJSON stream", "variant": "emphasis" },
+    { "id": "nextjs-db", "from": "nextjs", "to": "db", "label": "Prisma ORM / SQL", "variant": "emphasis" },
+    { "id": "edge-cloudinary", "from": "edge", "to": "cloudinary", "label": "media via /_next/image", "fromSide": "top", "toSide": "bottom", "labelAt": [326, 200] },
+    { "id": "nextjs-cloudinary", "from": "nextjs", "to": "cloudinary", "label": "upload images & audio", "fromSide": "top", "toSide": "right" },
+    { "id": "nextjs-auth", "from": "nextjs", "to": "auth", "label": "routes /api/auth/*", "fromSide": "top", "toSide": "left" },
+    { "id": "auth-db", "from": "auth", "to": "db", "label": "users · sessions · votes", "labelAt": [1024, 246] },
+    { "id": "auth-oauth", "from": "auth", "to": "oauth", "label": "OAuth sign-in redirect", "fromSide": "top", "toSide": "left", "labelAt": [1090, 84] },
+    { "id": "oauth-auth", "from": "oauth", "to": "auth", "label": "verified identity", "variant": "security", "fromSide": "bottom", "toSide": "right", "labelAt": [1145, 154] },
+    { "id": "nextjs-resend", "from": "nextjs", "to": "resend", "label": "transactional email" },
+    { "id": "admin-nextjs", "from": "adminZone", "to": "nextjs", "label": "server actions · revalidation" }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Frontend & routing",
+      "items": [
+        "App Router: catalog, product detail, compare, profile, settings",
+        "Streamed NDJSON listings, URL-persisted filters, optimistic votes",
+        "PPR + partial prefetch; Tailwind v4; motion/react icons"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Backend & API",
+      "items": [
+        "NDJSON /api/[category], /api/search, /api/[category]/filters",
+        "Server actions: auth, votes, reports, resets, sound tests",
+        "Dual cache: cacheLife tiers + per-slug unstable_cache + tag revalidation",
+        "Vercel cron update-prices (21:00) · no cart/checkout"
+      ]
+    },
+    {
+      "dot": "rose",
+      "title": "Auth & trust boundaries",
+      "items": [
+        "JWE session cookie, SameSite=Lax, httpOnly, 7d · .keydir.in subdomain",
+        "Proxy guards /admin* via ADMIN_EMAILS; revalidate needs REVALIDATION_SECRET",
+        "CSP, HSTS, frame-ancestors, Referrer-Policy, Permissions-Policy"
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Data & services",
+      "items": [
+        "Prisma 7 (adapter-pg): products, vendors, price history, votes, specs as Json",
+        "Better Auth tables: user, session, account, verification + org suite",
+        "Cloudinary: product images + sound-test audio; typed remotePatterns",
+        "Resend: password reset templates"
+      ]
+    }
+  ]
+}
